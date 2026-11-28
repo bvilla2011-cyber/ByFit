@@ -48,7 +48,8 @@ const poses={s:[94,39,94,74,95,100,96,128,98,60,100,81],sit:[88,39,88,75,115,76,
 const deltas={squat:[9,23,-13,20,12,1,0,0,26,0,40,-16],lunge:[0,18,0,19,23,0,26,0,8,14,17,-1],hinge:[33,27,-10,0,6,2,0,0,32,25,30,23],bridge:[0,0,0,-21,0,0,0,0,0,0,0,0],single:[0,0,0,-21,0,0,0,0,0,0,0,0],calf:[0,-6,0,-6,0,-6,0,-5,0,-6,0,-6],push:[-6,16,0,12,0,6,0,0,12,12,0,0],press:[0,0,0,0,0,0,0,0,0,-22,0,-38],fly:[0,0,0,0,0,0,0,0,-14,-12,-32,-12],overhead:[0,0,0,0,0,0,0,0,-2,-32,-17,-52],lateral:[0,0,0,0,0,0,0,0,17,-18,30,-37],curl:[0,0,0,0,0,0,0,0,0,0,9,-36],tri:[0,0,0,0,0,0,0,0,0,0,12,-27],row:[0,0,0,0,0,0,0,0,-19,-8,-22,-10],pull:[0,0,0,0,0,0,0,0,7,36,0,38],bird:[0,0,0,0,22,-22,26,-24,-18,-16,-36,-35],dead:[0,0,0,0,20,19,25,24,-18,11,-35,25],hold:Array(12).fill(0),mountain:[0,0,0,0,-37,7,-26,14,0,0,0,0],step:[18,-17,18,-18,8,-9,0,0,15,-18,19,-28],face:[0,0,0,0,0,0,0,0,-8,4,-27,-5],dip:[0,14,0,14,0,7,0,0,-8,8,0,0],march:[0,0,0,0,19,-12,20,-17,-12,-5,-16,-15],jack:[0,0,0,0,10,-2,19,-2,17,-29,23,-58],pedal:[0,0,0,0,7,12,-8,17,0,0,0,0],erg:[-15,-2,-8,0,8,14,0,0,-25,6,-32,9],pallof:[0,0,0,0,0,0,0,0,10,-12,28,-8],curlleg:[0,0,0,0,0,0,-24,22,0,0,0,0],extend:[0,0,0,0,0,0,24,-26,0,0,0,0],legpress:[0,0,0,0,-10,13,-27,14,0,0,0,0],sideLunge:[16,18,14,16,24,0,24,0,12,12,20,-4],punch:[0,0,0,0,0,0,0,0,14,-10,31,0],abduction:[0,0,0,0,0,-15,0,-32,0,0,0,0],back:[0,-14,0,0,0,0,0,0,0,-12,0,-12],down:[0,0,0,0,0,0,0,0,0,0,-15,27]};
 let a=poses[base].slice();const arm=(...v)=>a.splice(8,4,...v);
 if(move==="tri")arm(98,20,83,34);if(move==="pull")arm(98,22,102,6);if(move==="face"||move==="row"&&base==="sit")arm(a[0]+20,a[1]+4,a[0]+40,a[1]+6);if(["down","punch","pallof"].includes(move))arm(101,58,116,46);if(move==="curlleg"){a[6]=139;a[7]=82}
-let b=a.map((v,i)=>v+deltas[move][i]);if(e.id===45)b=[52,48,71,78,89,102,103,124,48,68,32,52];if(e.id===56)b.splice(8,4,108,43,128,43);
+let b=a.map((v,i)=>v+deltas[move][i]);
+if(e.id===50){a=[49,90,86,97,118,100,150,103,40,113,23,114];b=[49,90,86,97,115,75,141,55,40,113,23,114]}if(e.id===45)b=[52,48,71,78,89,102,103,124,48,68,32,52];if(e.id===56)b.splice(8,4,108,43,128,43);
 const steps=["Prepara la posición. "+({stand:"Colócate de pie.",s:"Colócate de pie con una base estable.",sit:"Ajusta el asiento y apoya los pies.",bench:"Túmbate sobre el banco.",quad:"Apoya manos y rodillas.",sup:"Túmbate boca arriba.",prone:"Túmbate boca abajo.",side:"Colócate de lado."}[base]||"Coloca los apoyos como muestra la figura."),e.how,move==="hold"?"Mantén la alineación mientras respiras y suelta la postura con control.":"Invierte el movimiento de forma controlada y recupera la posición inicial antes de repetir."];
 modal('<div class="mtop"><span class="eyebrow">'+esc(e.group)+'</span><div><button class="close" id="info" aria-label="Información paso a paso" aria-expanded="false">ⓘ</button> <button class="close" data-close aria-label="Cerrar">×</button></div></div><h2>'+esc(e.name)+'</h2><canvas id="demoFig" width="1080" height="840" style="display:block;width:100%;background:#080b0d;border-radius:20px"></canvas><button class="btn secondary full" id="pauseFig"></button><section id="tech" class="card" hidden><h3>Cómo hacerlo</h3><ol>'+steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol></section>');
 const canvas=$("#demoFig"),ctx=canvas.getContext("2d"),btn=$("#pauseFig");$("#info").onclick=()=>{let el=$("#tech");el.hidden=!el.hidden;$("#info").setAttribute("aria-expanded",String(!el.hidden));if(!el.hidden)el.scrollIntoView({block:"nearest"})};
@@ -58,7 +59,18 @@ function makeFrame(points, finalPose) {
   frame.height = 840;
   const context = frame.getContext("2d");
   context.scale(6, 6);
-  const [shoulderX, shoulderY, hipX, hipY, kneeX, kneeY, footX, footY, elbowX, elbowY, handX, handY] = points;
+  const frontViews = {
+    10: [[90,43,90,79,106,96,108,125,116,49,116,28],[90,43,90,79,106,96,108,125,111,24,111,9]],
+    11: [[90,43,90,79,102,104,105,130,105,66,107,85],[90,43,90,79,102,104,105,130,121,44,145,43]],
+    17: [[90,43,90,79,106,96,108,125,110,25,116,10],[90,43,90,79,106,96,108,125,119,65,116,39]],
+    31: [[90,43,90,79,97,105,99,130,104,64,107,84],[90,43,90,79,112,103,132,130,113,25,105,10]],
+    42: [[90,43,90,79,111,104,124,130,103,60,97,73],[90,61,90,96,124,104,124,130,102,76,97,84]],
+    43: [[90,43,90,79,101,104,111,130,102,62,96,73],[111,59,108,93,132,104,132,130,121,76,114,84]],
+    52: [[90,43,90,79,106,96,108,125,102,25,101,10],[90,43,90,79,106,96,108,125,109,65,101,39]]
+  };
+  const front = frontViews[e.id];
+  const pose = front ? front[finalPose] : points;
+  const [shoulderX, shoulderY, hipX, hipY, kneeX, kneeY, footX, footY, elbowX, elbowY, handX, handY] = pose;
   const muscles = e.muscles.toLowerCase();
   const active = pattern => new RegExp(pattern).test(muscles);
   const palette = highlighted => highlighted
@@ -188,12 +200,34 @@ function makeFrame(points, finalPose) {
     stroke([-width * .4, length * .22, -width * .56, length * .47], "#e9f3f344", .5);
     context.restore();
   }
+  function frontLimb(side, upper, lower, width, highlight) {
+    const mirror = x => side === 1 ? x : 180 - x;
+    limb(mirror(upper[0]), upper[1], mirror(upper[2]), upper[3], width, highlight);
+    limb(mirror(upper[2]), upper[3], mirror(lower[0]), lower[1], width * .7, highlight, .45);
+  }
+  if (front) {
+    for (const side of [-1, 1]) {
+      const leg = [hipX + 5, hipY, kneeX, kneeY];
+      let ankle = [footX, footY];
+      if (e.id === 31 && side === -1) {
+        leg[2] = 97; leg[3] = 105; ankle = [99,130];
+      }
+      if (e.id === 43 && finalPose && side === -1) {
+        limb(hipX - 5,hipY,75,110,6.5,active("pierna|aductor|glúte"));
+        limb(75,110,49,130,4.4,false,.4);
+        pad(44,129,10,3);
+      } else {
+        frontLimb(side,leg,ankle,6.4,active("pierna|cuádriceps|aductor"));
+        pad((side===1?ankle[0]:180-ankle[0])-5,ankle[1]-1,10,3);
+      }
+    }
+  } else {
   const offset = ["march", "lunge", "sideLunge", "jack"].includes(move) ? -17 * finalPose : -7;
   // The rear limbs are darker and offset to preserve depth.
   context.save();
   context.globalAlpha = .63;
-  limb(hipX - 3, hipY, kneeX + offset, kneeY + 1, 6, active("isquiotibial|cuádriceps|pierna"));
-  limb(kneeX + offset, kneeY + 1, footX + offset, footY, 4.4, active("gemelo"), .4);
+  limb(hipX - 3, hipY, e.id===50?118:kneeX + offset, e.id===50?104:kneeY + 1, 6, active("isquiotibial|cuádriceps|pierna"));
+  limb(e.id===50?118:kneeX + offset, e.id===50?104:kneeY + 1, e.id===50?150:footX + offset, e.id===50?110:footY, 4.4, active("gemelo"), .4);
   limb(shoulderX - 3, shoulderY + 1, elbowX - 5, elbowY + 2, 3.7, active("bíceps|tríceps"));
   limb(elbowX - 5, elbowY + 2, handX - 5, handY + 2, 2.8, active("antebrazo|agarre"), .5);
   context.restore();
@@ -206,6 +240,7 @@ function makeFrame(points, finalPose) {
     limb(hipX + 24, hipY - 18, hipX + 42, hipY - 29, 3.6, false);
   }
 
+  }
   const torsoLength = Math.hypot(hipX - shoulderX, hipY - shoulderY);
   context.save();
   context.translate(shoulderX, shoulderY);
@@ -230,6 +265,24 @@ function makeFrame(points, finalPose) {
   stroke([0, -14, 1, -11, -1, -11], "#34474f", .5);
   stroke([-1.7, -9.5, 1.7, -9.5], "#2d3b42", .5);
   context.restore();
+  if (front) {
+    for (const side of [-1,1]) {
+      const mirror = x => side === 1 ? x : 2*shoulderX-x;
+      const sx=shoulderX+side*8;
+      limb(sx,shoulderY,mirror(elbowX),elbowY,4.3,active("hombro|deltoides|bíceps|tríceps"));
+      limb(mirror(elbowX),elbowY,mirror(handX),handY,3.1,active("antebrazo"),.45);
+      context.save();context.translate(sx,shoulderY);
+      anatomyPath("M -4 -3 Q 2 -7 5 -1 L 3 5 Q -3 6 -4 -3 Z",5,active("hombro|deltoides"));context.restore();
+      if (/mancuerna/i.test(e.equipment)) {
+        tube([mirror(handX)-6,handY,mirror(handX)+6,handY],1.5);
+        disc(mirror(handX)-6,handY,4);disc(mirror(handX)+6,handY,4);
+      }
+    }
+    if ([17,52].includes(e.id)) {
+      tube([180-handX,handY,handX,handY],1.5);
+      stroke([90,5,90,handY],"#afbdc2",.8);
+    }
+  } else {
   limb(shoulderX, shoulderY, elbowX, elbowY, 4.3, active("bíceps|tríceps"));
   limb(elbowX, elbowY, handX, handY, 3.2, active("antebrazo|agarre"), .45);
   context.save();
@@ -247,6 +300,7 @@ function makeFrame(points, finalPose) {
     context.ellipse(handX, handY + 2, 3, 4, 0, 0, Math.PI * 2);
     context.stroke();
     disc(handX, handY + 7, 6);
+  }
   }
   context.font = "500 4.8px system-ui";
   context.fillStyle = "#b2bec4";
