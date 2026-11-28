@@ -41,3 +41,7 @@ Use npm run cap:android or npm run cap:ios to sync and open the platform project
 ## Before production or store submission
 
 The email code flow is only a mock and must be replaced with real email OTP authentication. Add a per-user database, account deletion, privacy disclosures and store policies. Review the workout plans with a qualified trainer. The SVG movement illustrations are schematic, not a substitute for exercise coaching. Include suitable supervision guidance for young users. The AI request omits the user name and body weight; it sends only an adult or youth/unknown age band, goal, experience, equipment, available days and duration.
+
+## Exercise references
+
+Movement selection and beginner cues were cross-checked against the NASM Exercise Library and NHS strength exercise resources. Youth guidance is informed by ACSM youth resistance-training materials. The app contains original summaries and schematic SVGs; it does not copy third-party illustrations.
