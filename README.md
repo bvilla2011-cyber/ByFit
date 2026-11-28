@@ -45,3 +45,7 @@ The email code flow is only a mock and must be replaced with real email OTP auth
 ## Exercise references
 
 Movement selection and beginner cues were cross-checked against the NASM Exercise Library and NHS strength exercise resources. Youth guidance is informed by ACSM youth resistance-training materials. The app contains original summaries and schematic SVGs; it does not copy third-party illustrations.
+
+## GitHub Pages publishing
+
+A manual GitHub Actions workflow is included at .github/workflows/pages.yml. In repository Settings → Pages, set the build and deployment source to GitHub Actions, then run the workflow from Actions → Publish ByFit to GitHub Pages. GitHub displays the final site URL after a successful deployment. The workflow publishes the static app only; its AI endpoint still needs a separate server deployment and config.js URL.
