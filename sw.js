@@ -1,7 +1,7 @@
-const CACHE="byfit-v3";
+const CACHE="byfit-v4-exercise-review";
 const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 const pageURL=new URL("./index.html",self.registration.scope).href;
-self.addEventListener("install",event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES);await self.skipWaiting()})()));
+self.addEventListener("install",event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES.map(url=>new Request(url,{cache:"reload"})));await self.skipWaiting()})()));
 self.addEventListener("activate",event=>event.waitUntil((async()=>{const keys=await caches.keys();await Promise.all(keys.filter(key=>key.startsWith("byfit-")&&key!==CACHE).map(key=>caches.delete(key)));await self.clients.claim()})()));
 self.addEventListener("fetch",event=>{
   if(event.request.method!=="GET")return;
