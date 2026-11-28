@@ -133,13 +133,18 @@ function makeFrame(points, finalPose) {
 
   // Equipment uses fixed coordinates shared by both illustrations.
   const cable = [16, 17, 27, 37, 52, 53, 58].includes(e.id);
-  if (cable) {
+  if (cable && !front) {
     tube([145, 129, 145, 13, 164, 13, 164, 129]);
     tube([136, 130, 173, 130]);
     for (let plate = 0; plate < 9; plate++) pad(148, 91 + plate * 3, 13, 2.4);
     const pulleyY = [17, 52, 58].includes(e.id) ? 16 : 60;
     disc(147, pulleyY, 3);
     stroke([154, 91, 154, pulleyY, 147, pulleyY, handX, handY], "#afbdc2", .75);
+  }
+  if (front && [17,52].includes(e.id)) {
+    tube([61,130,61,7,119,7,119,130]);
+    tube([55,130,125,130]);
+    for(let plate=0;plate<8;plate++)pad(85,102+plate*3,10,2.5);
   }
   if (base === "wall") {
     pad(26, 16, 5, 115);
