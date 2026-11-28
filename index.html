@@ -50,21 +50,208 @@ let a=poses[base].slice();const arm=(...v)=>a.splice(8,4,...v);
 if(move==="tri")arm(98,20,83,34);if(move==="pull")arm(98,22,102,6);if(move==="face"||move==="row"&&base==="sit")arm(a[0]+20,a[1]+4,a[0]+40,a[1]+6);if(["down","punch","pallof"].includes(move))arm(101,58,116,46);if(move==="curlleg"){a[6]=139;a[7]=82}
 let b=a.map((v,i)=>v+deltas[move][i]);if(e.id===45)b=[52,48,71,78,89,102,103,124,48,68,32,52];if(e.id===56)b.splice(8,4,108,43,128,43);
 const steps=["Prepara la posición. "+({stand:"Colócate de pie.",s:"Colócate de pie con una base estable.",sit:"Ajusta el asiento y apoya los pies.",bench:"Túmbate sobre el banco.",quad:"Apoya manos y rodillas.",sup:"Túmbate boca arriba.",prone:"Túmbate boca abajo.",side:"Colócate de lado."}[base]||"Coloca los apoyos como muestra la figura."),e.how,move==="hold"?"Mantén la alineación mientras respiras y suelta la postura con control.":"Invierte el movimiento de forma controlada y recupera la posición inicial antes de repetir."];
-modal('<div class="mtop"><span class="eyebrow">'+esc(e.group)+'</span><div><button class="close" id="info" aria-label="Información paso a paso" aria-expanded="false">ⓘ</button> <button class="close" data-close aria-label="Cerrar">×</button></div></div><h2>'+esc(e.name)+'</h2><canvas id="demoFig" width="540" height="420" style="display:block;width:100%;background:#1b221c;border-radius:20px"></canvas><button class="btn secondary full" id="pauseFig"></button><section id="tech" class="card" hidden><h3>Cómo hacerlo</h3><ol>'+steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol></section>');
+modal('<div class="mtop"><span class="eyebrow">'+esc(e.group)+'</span><div><button class="close" id="info" aria-label="Información paso a paso" aria-expanded="false">ⓘ</button> <button class="close" data-close aria-label="Cerrar">×</button></div></div><h2>'+esc(e.name)+'</h2><canvas id="demoFig" width="1080" height="840" style="display:block;width:100%;background:#080b0d;border-radius:20px"></canvas><button class="btn secondary full" id="pauseFig"></button><section id="tech" class="card" hidden><h3>Cómo hacerlo</h3><ol>'+steps.map(s=>'<li>'+esc(s)+'</li>').join('')+'</ol></section>');
 const canvas=$("#demoFig"),ctx=canvas.getContext("2d"),btn=$("#pauseFig");$("#info").onclick=()=>{let el=$("#tech");el.hidden=!el.hidden;$("#info").setAttribute("aria-expanded",String(!el.hidden));if(!el.hidden)el.scrollIntoView({block:"nearest"})};
-function makeFrame(points,t){
- const frame=document.createElement("canvas");
- frame.width=canvas.width;frame.height=canvas.height;
- const ctx=frame.getContext("2d");
- const [sx,sy,hx,hy,kx,ky,fx,fy,ex,ey,wx,wy]=points;
- ctx.setTransform(3,0,0,3,0,0);
- ctx.fillStyle="#101412";ctx.fillRect(0,0,180,140);
- ctx.font="bold 6px system-ui";ctx.fillStyle="#c7f36b";
- ctx.fillText(move==="hold"?"MANTÉN LA POSTURA":t?"POSICIÓN FINAL":"POSICIÓN INICIAL",6,10);
- function line(v,c,w){ctx.beginPath();ctx.moveTo(v[0],v[1]);for(let i=2;i<v.length;i+=2)ctx.lineTo(v[i],v[i+1]);ctx.strokeStyle=c;ctx.lineWidth=w;ctx.lineJoin=ctx.lineCap="round";ctx.stroke()}
-line([16,132,166,132],"#475447",1);if([17,52,53,58,27].includes(e.id))line([158,[17,52,58].includes(e.id)?4:52,wx,wy],"#829383",2);if(base==="wall")line([31,10,31,128],"#869887",3);if(base==="bench"||base==="sit")line([hx-10,128,hx-10,hy+6,hx+22,hy+6,hx+22,128],"#587060",3);
-let shift=["march","lunge","sideLunge","jack"].includes(move)?-17*t:-6;line([hx,hy,kx+shift,ky+2,fx+shift,fy],"#799083",5);if(move==="single")line([hx,hy,hx+24,hy-18,hx+42,hy-29],"#aec2b0",5);
-line([hx,hy,kx,ky,fx,fy],"#e5ecdf",6);line([sx,sy,hx,hy],"#edf1e7",8);let len=Math.hypot(sx-hx,sy-hy);ctx.beginPath();ctx.arc(sx+12*(sx-hx)/len,sy+12*(sy-hy)/len,7,0,2*Math.PI);ctx.fillStyle="#edf1e7";ctx.fill();line([sx,sy,ex,ey,wx,wy],"#c7f36b",5);if(/mancuerna|kettlebell/i.test(e.equipment))line([wx-4,wy,wx+4,wy],"#a3aca6",7);return frame;
+function makeFrame(points, finalPose) {
+  const frame = document.createElement("canvas");
+  frame.width = 1080;
+  frame.height = 840;
+  const context = frame.getContext("2d");
+  context.scale(6, 6);
+  const [shoulderX, shoulderY, hipX, hipY, kneeX, kneeY, footX, footY, elbowX, elbowY, handX, handY] = points;
+  const muscles = e.muscles.toLowerCase();
+  const active = pattern => new RegExp(pattern).test(muscles);
+  const palette = highlighted => highlighted
+    ? ["#224331", "#d6f891", "#8ac457", "#315238"]
+    : ["#252d32", "#d7dedf", "#7d8b90", "#333f46"];
+  context.fillStyle = "#080b0d";
+  context.fillRect(0, 0, 180, 140);
+  const light = context.createRadialGradient(92, 70, 5, 92, 70, 85);
+  light.addColorStop(0, "#182329");
+  light.addColorStop(1, "#080b0d");
+  context.fillStyle = light;
+  context.fillRect(0, 0, 180, 140);
+  context.fillStyle = "#0009";
+  context.beginPath();
+  context.ellipse(94, 133, 56, 4, 0, 0, Math.PI * 2);
+  context.fill();
+
+  function stroke(coordinates, color, width) {
+    context.beginPath();
+    context.moveTo(coordinates[0], coordinates[1]);
+    for (let i = 2; i < coordinates.length; i += 2) context.lineTo(coordinates[i], coordinates[i + 1]);
+    context.strokeStyle = color;
+    context.lineWidth = width;
+    context.lineCap = "round";
+    context.lineJoin = "round";
+    context.stroke();
+  }
+  function tube(coordinates, width = 3) {
+    stroke(coordinates, "#11171b", width + 1.4);
+    stroke(coordinates, "#6b7b83", width);
+    stroke(coordinates, "#a7b7be", .55);
+  }
+  function pad(x, y, width, height) {
+    const fill = context.createLinearGradient(x, y, x, y + height);
+    fill.addColorStop(0, "#465760");
+    fill.addColorStop(1, "#10181d");
+    context.fillStyle = fill;
+    context.strokeStyle = "#83949d";
+    context.lineWidth = .6;
+    context.beginPath();
+    context.roundRect(x, y, width, height, 1.5);
+    context.fill();
+    context.stroke();
+  }
+  function disc(x, y, radius) {
+    const fill = context.createRadialGradient(x - radius / 3, y - radius / 3, 1, x, y, radius);
+    fill.addColorStop(0, "#809097");
+    fill.addColorStop(.2, "#1d262d");
+    fill.addColorStop(.8, "#35424a");
+    fill.addColorStop(1, "#8c9ba1");
+    context.fillStyle = fill;
+    context.beginPath();
+    context.ellipse(x, y, radius * .55, radius, -.18, 0, Math.PI * 2);
+    context.fill();
+    context.strokeStyle = "#aab9bf";
+    context.lineWidth = .5;
+    context.stroke();
+    stroke([x, y - 1, x, y + 1], "#d6e3e7", 2);
+  }
+
+  // Equipment uses fixed coordinates shared by both illustrations.
+  const cable = [16, 17, 27, 37, 52, 53, 58].includes(e.id);
+  if (cable) {
+    tube([145, 129, 145, 13, 164, 13, 164, 129]);
+    tube([136, 130, 173, 130]);
+    for (let plate = 0; plate < 9; plate++) pad(148, 91 + plate * 3, 13, 2.4);
+    const pulleyY = [17, 52, 58].includes(e.id) ? 16 : 60;
+    disc(147, pulleyY, 3);
+    stroke([154, 91, 154, pulleyY, 147, pulleyY, handX, handY], "#afbdc2", .75);
+  }
+  if (base === "wall") {
+    pad(26, 16, 5, 115);
+    for (let y = 25; y < 128; y += 15) stroke([26, y, 31, y], "#47545a", .5);
+  }
+  if (["sit", "bench", "dip", "incl"].includes(base)) {
+    const seatX = base === "bench" ? 54 : base === "sit" ? 77 : 42;
+    const seatY = base === "bench" ? 82 : base === "sit" ? 83 : base === "dip" ? 97 : 89;
+    const seatWidth = base === "bench" ? 62 : 30;
+    tube([seatX + 4, 130, seatX + 8, seatY + 4, seatX + seatWidth - 8, seatY + 4, seatX + seatWidth - 4, 130]);
+    pad(seatX, seatY, seatWidth, 5);
+    if (base === "sit") pad(76, 46, 5, 36);
+  }
+  if (e.id === 41) {
+    tube([69, 130, 69, 94, 97, 94, 97, 130]);
+    pad(67, 91, 33, 4);
+    pad(65, 58, 4, 33);
+  }
+  if (e.id === 24) {
+    tube([108, 130, 108, 109, 137, 109, 137, 130, 108, 130]);
+    pad(106, 106, 33, 4);
+  }
+  if (e.id === 32) {
+    tube([53, 129, 75, 115, 101, 129, 53, 129]);
+    tube([75, 115, 78, 90, 121, 68]);
+    disc(87, 114, 13);
+    pad(69, 84, 17, 4);
+  }
+  if (e.id === 33) {
+    pad(55, 127, 81, 6);
+    tube([135, 127, 140, 66, 119, 61]);
+    pad(121, 58, 22, 4);
+  }
+
+  function anatomyPath(path, width, highlighted = false) {
+    const colors = palette(highlighted);
+    const fill = context.createLinearGradient(-width, 0, width, 0);
+    fill.addColorStop(0, colors[0]);
+    fill.addColorStop(.32, colors[1]);
+    fill.addColorStop(.65, colors[2]);
+    fill.addColorStop(1, colors[3]);
+    const shape = new Path2D(path);
+    context.fillStyle = fill;
+    context.strokeStyle = "#bacbce8c";
+    context.lineWidth = .4;
+    context.fill(shape);
+    context.stroke(shape);
+  }
+  function limb(x1, y1, x2, y2, width, highlighted, taper = .6) {
+    const length = Math.hypot(x2 - x1, y2 - y1);
+    context.save();
+    context.translate(x1, y1);
+    context.rotate(Math.atan2(y2 - y1, x2 - x1) - Math.PI / 2);
+    anatomyPath("M 0 -1 C " + -width + " -1 " + -width + " " + length * .38 + " " + -width * taper + " " + length +
+      " Q 0 " + (length + 2) + " " + width * taper + " " + length +
+      " C " + width + " " + length * .42 + " " + width + " -1 0 -1 Z", width, highlighted);
+    stroke([0, 3, -width * .25, length * .5, 0, length - 2], "#15222966", .45);
+    stroke([-width * .4, length * .22, -width * .56, length * .47], "#e9f3f344", .5);
+    context.restore();
+  }
+  const offset = ["march", "lunge", "sideLunge", "jack"].includes(move) ? -17 * finalPose : -7;
+  // The rear limbs are darker and offset to preserve depth.
+  context.save();
+  context.globalAlpha = .63;
+  limb(hipX - 3, hipY, kneeX + offset, kneeY + 1, 6, active("isquiotibial|cuádriceps|pierna"));
+  limb(kneeX + offset, kneeY + 1, footX + offset, footY, 4.4, active("gemelo"), .4);
+  limb(shoulderX - 3, shoulderY + 1, elbowX - 5, elbowY + 2, 3.7, active("bíceps|tríceps"));
+  limb(elbowX - 5, elbowY + 2, handX - 5, handY + 2, 2.8, active("antebrazo|agarre"), .5);
+  context.restore();
+  limb(hipX, hipY, kneeX, kneeY, 6.6, active("cuádriceps|isquiotibial|pierna"), .6);
+  limb(kneeX, kneeY, footX, footY, 4.6, active("gemelo"), .38);
+  pad(footX - 3, footY - 1, 10, 3);
+  pad(footX + offset - 3, footY - 1, 10, 3);
+  if (move === "single") {
+    limb(hipX, hipY, hipX + 24, hipY - 18, 5.5, active("glúte"));
+    limb(hipX + 24, hipY - 18, hipX + 42, hipY - 29, 3.6, false);
+  }
+
+  const torsoLength = Math.hypot(hipX - shoulderX, hipY - shoulderY);
+  context.save();
+  context.translate(shoulderX, shoulderY);
+  context.rotate(Math.atan2(hipY - shoulderY, hipX - shoulderX) - Math.PI / 2);
+  anatomyPath("M -6 -4 Q -11 0 -9 9 L -5 " + torsoLength * .72 +
+    " Q -9 " + torsoLength + " 0 " + (torsoLength + 3) +
+    " Q 9 " + torsoLength + " 5 " + torsoLength * .72 + " L 9 9 Q 11 0 6 -4 Z", 10, active("espalda|dorsal"));
+  const chestActive = active("pectoral|pecho");
+  anatomyPath("M -1 1 Q -11 -3 -8 9 Q -5 13 -1 10 Z", 9, chestActive);
+  anatomyPath("M 1 1 Q 11 -3 8 9 Q 5 13 1 10 Z", 9, chestActive);
+  for (let section = 0; section < 3; section++) {
+    const top = 12 + section * (torsoLength - 17) / 3;
+    anatomyPath("M -4 " + top + " Q -6 " + (top + 3) + " -4 " + (top + 5) + " L -.6 " + (top + 4) + " L -.6 " + top + " Z", 5, active("core|abdomen|oblicuo"));
+    anatomyPath("M 4 " + top + " Q 6 " + (top + 3) + " 4 " + (top + 5) + " L .6 " + (top + 4) + " L .6 " + top + " Z", 5, active("core|abdomen|oblicuo"));
+  }
+  anatomyPath("M -6 " + (torsoLength - 4) + " Q 0 " + (torsoLength - 1) + " 6 " + (torsoLength - 4) +
+    " L 7 " + (torsoLength + 4) + " L 1 " + (torsoLength + 5) + " L 0 " + (torsoLength + 1) +
+    " L -1 " + (torsoLength + 5) + " L -7 " + (torsoLength + 4) + " Z", 7, active("glúte"));
+  anatomyPath("M -2 -4 L -2 -8 L 2 -8 L 2 -4 Z", 3);
+  anatomyPath("M 0 -22 C -8 -22 -7 -13 -4 -9 Q 0 -5 4 -9 C 7 -13 8 -22 0 -22 Z", 6);
+  stroke([-3, -15, 0, -14, 3, -15], "#223137", .55);
+  stroke([0, -14, 1, -11, -1, -11], "#34474f", .5);
+  stroke([-1.7, -9.5, 1.7, -9.5], "#2d3b42", .5);
+  context.restore();
+  limb(shoulderX, shoulderY, elbowX, elbowY, 4.3, active("bíceps|tríceps"));
+  limb(elbowX, elbowY, handX, handY, 3.2, active("antebrazo|agarre"), .45);
+  context.save();
+  context.translate(shoulderX, shoulderY);
+  anatomyPath("M -4 -3 Q 2 -7 5 -1 L 3 5 Q -3 6 -4 -3 Z", 5, active("hombro|deltoides"));
+  context.restore();
+  if (/mancuerna/i.test(e.equipment)) {
+    tube([handX - 7, handY, handX + 7, handY], 1.7);
+    disc(handX - 6, handY, 4.5);
+    disc(handX + 6, handY, 4.5);
+  } else if (/kettlebell/i.test(e.equipment)) {
+    context.strokeStyle = "#a1b1ba";
+    context.lineWidth = 1.4;
+    context.beginPath();
+    context.ellipse(handX, handY + 2, 3, 4, 0, 0, Math.PI * 2);
+    context.stroke();
+    disc(handX, handY + 7, 6);
+  }
+  context.font = "500 4.8px system-ui";
+  context.fillStyle = "#b2bec4";
+  context.fillText(move === "hold" ? "MANTÉN LA POSTURA" : finalPose ? "POSICIÓN FINAL" : "POSICIÓN INICIAL", 9, 10);
+  return frame;
 }
 const initial=makeFrame(a,0), final=makeFrame(b,1);
 let elapsed=0, previous=null, request=0;
