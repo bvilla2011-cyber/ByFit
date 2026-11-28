@@ -1,0 +1,6 @@
+{
+  "appId": "com.byfit.app",
+  "appName": "ByFit",
+  "webDir": "www",
+  "bundledWebRuntime": false
+}
