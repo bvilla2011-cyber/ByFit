@@ -48,4 +48,4 @@ Movement selection and beginner cues were cross-checked against the NASM Exercis
 
 ## GitHub Pages publishing
 
-A manual GitHub Actions workflow is included at .github/workflows/pages.yml. In repository Settings → Pages, set the build and deployment source to GitHub Actions, then run the workflow from Actions → Publish ByFit to GitHub Pages. GitHub displays the final site URL after a successful deployment. The workflow publishes the static app only; its AI endpoint still needs a separate server deployment and config.js URL.
+The web app is published from the repository root on the main branch. Each push rebuilds the Pages site automatically. The AI route is a separate serverless endpoint and does not run on static GitHub Pages; configure a deployed endpoint in config.js to enable AI-generated routines online.
