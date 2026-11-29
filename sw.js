@@ -1,4 +1,4 @@
-const CACHE="byfit-v4-exercise-review";
+const CACHE="byfit-v5-workout-actions";
 const FILES=["./","./index.html","./manifest.webmanifest","./icon.svg"];
 const pageURL=new URL("./index.html",self.registration.scope).href;
 self.addEventListener("install",event=>event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(FILES.map(url=>new Request(url,{cache:"reload"})));await self.skipWaiting()})()));
