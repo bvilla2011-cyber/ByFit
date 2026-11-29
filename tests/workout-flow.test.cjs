@@ -1,0 +1,25 @@
+const assert=require('node:assert/strict'),test=require('node:test'),fs=require('node:fs'),vm=require('node:vm');
+const html=fs.readFileSync(process.env.BYFIT_HTML||require('node:path').join(__dirname,'../index.html'),'utf8');
+const code=html.slice(html.indexOf('function pendingWorkoutSets('),html.indexOf('function muscleMap('));
+function app(){
+ let nodes={},record=null;
+ const session={day:1,title:'Test',items:[{id:0,name:'Sentadilla'},{id:1,name:'Press'}]};
+ const parse=s=>{for(const m of s.matchAll(/id="([^"]+)"/g))nodes['#'+m[1]]={value:'',hidden:false,isConnected:true,textContent:'',reportValidity:()=>true};};
+ const clear=()=>{Object.values(nodes).forEach(n=>n.isConnected=false);nodes={}};
+ const S={profile:{weight:70},completed:0};
+ const context={S,window:{},Date,Math,Number,JSON,setTimeout:()=>0,makePlan:()=>[session],nextSlot:()=>({key:'2026-11-30'}),save:()=>{},render:()=>{},esc:s=>String(s),clock:s=>String(s),$:s=>nodes[s],summary:r=>record=r,
+ modal:s=>{clear();parse(s)},exercise:()=>{clear();nodes['#modal .modal']={classList:{add:()=>{}},insertAdjacentHTML:(_,s)=>parse(s)}}};
+ vm.createContext(context);vm.runInContext(code,context);context.workout(0);
+ return {S,get record(){return record},get draft(){return Object.values(S.drafts)[0]},node:s=>nodes[s],click:s=>nodes[s].onclick(),submit:()=>nodes['#seriesForm'].onsubmit({preventDefault(){}}),pendingSubmit:values=>nodes['#pendingForm'].onsubmit({preventDefault(){},currentTarget:{reportValidity:()=>true,elements:values}})};
+}
+function set(a,count=10,kg=20){a.node('#qty').value=count;a.node('#load').value=kg;a.submit()}
+test('Skip exercise retains its pending sets and opens next exercise without rest',()=>{const a=app();a.click('#skipExercise');assert.equal(a.draft.cursor,1);assert.equal(a.draft.restUntil,undefined);a.click('#finishWorkout');assert(a.node('#completePending'));assert(a.node('#removePending'))});
+test('Early finish removes pending sets but preserves completed volume exactly once',()=>{const a=app();set(a);a.click('#finishWorkout');const click=a.node('#removePending').onclick;click();click();assert.equal(a.S.history.length,1);assert.equal(a.record.status,'partial');assert.equal(a.record.omittedSets,5);assert.equal(a.record.volume,200);assert.equal(a.record.results[0].sets.length,1);assert.equal(a.S.completed,1);assert.equal(Object.keys(a.S.drafts).length,0)});
+test('Whole-session skip asks confirmation, cancellation preserves draft',()=>{const a=app();a.click('#skipWorkout');assert.equal(a.S.history,undefined);a.click('#cancelSkipWorkout');assert(a.node('#seriesForm'));a.click('#skipWorkout');a.click('#confirmSkipWorkout');assert.equal(a.record.status,'skipped');assert.equal(a.record.results.length,0);assert.equal(a.record.kcal,0);assert.equal(a.S.completed,0);assert.equal(a.record.slot,'2026-11-30')});
+test('Skipping a started session retains its completed sets',()=>{const a=app();set(a,8,15);a.click('#skipWorkout');a.click('#confirmSkipWorkout');assert.equal(a.record.volume,120);assert.equal(a.record.results[0].sets.length,1);assert.equal(a.record.status,'skipped');assert.equal(a.S.completed,0)});
+test('Bulk completion uses explicit per-exercise inputs and preserves original sets',()=>{const a=app();set(a,8,15);a.click('#finishWorkout');a.click('#completePending');a.pendingSubmit({'reps-0':{value:'12'},'kg-0':{value:'25'},'reps-1':{value:'9'},'kg-1':{value:'10'}});assert.equal(a.record.status,'completed');assert.equal(a.record.omittedSets,0);assert.equal(a.record.results[0].sets.length,3);assert.equal(a.record.results[1].sets.length,3);assert.equal(a.record.results[0].sets[0].count,8);assert.equal(a.record.volume,990);assert(a.record.results[1].sets.every(s=>s.addedOnFinish))});
+test('Invalid pending inputs cannot produce invented results',()=>{const a=app();a.click('#finishWorkout');a.click('#completePending');a.pendingSubmit({'reps-0':{value:''},'kg-0':{value:'0'},'reps-1':{value:'8'},'kg-1':{value:'10'}});assert.equal(a.record,null);assert.equal(a.S.history,undefined)});
+test('Skip last exercise allows returning to the first pending exercise',()=>{const a=app();a.click('#skipExercise');a.click('#skipExercise');a.click('#resumeWorkout');assert.equal(a.draft.cursor,0);assert(a.node('#seriesForm'))});
+test('Added sets are counted as pending',()=>{const a=app();a.click('#extra');a.click('#finishWorkout');a.click('#removePending');assert.equal(a.record.omittedSets,7);assert.equal(a.record.results.length,0)});
+test('Normal completion still saves the whole workout without a pending dialog',()=>{const a=app();for(let i=0;i<6;i++){delete a.draft.restUntil;set(a,10,5)}assert.equal(a.record.status,'completed');assert.equal(a.record.volume,300);assert.equal(a.record.results.length,2);assert.equal(a.S.history.length,1)});
+test('Backing out of bulk completion does not modify sets',()=>{const a=app();set(a,8,10);a.click('#finishWorkout');a.click('#completePending');a.click('#backToFinish');a.click('#resumeWorkout');assert.equal(a.draft.sets[0].length,1);assert.equal(a.S.history,undefined)});
